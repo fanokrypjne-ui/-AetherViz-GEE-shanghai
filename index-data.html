@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherViz Master - 上海市城市化扩展数据 (GEE 计算)</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .data-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .summary-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .summary-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00d4ff;
+            margin: 10px 0;
+        }
+        
+        .summary-card .label {
+            font-size: 0.9rem;
+            color: #cccccc;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .data-table th {
+            background: rgba(0, 212, 255, 0.2);
+            color: #ffffff;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .data-table td {
+            padding: 10px 12px;
+            text-align: center;
+            color: #cccccc;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .data-table tr:hover {
+            background: rgba(0, 212, 255, 0.1);
+        }
+        
+        .source-info {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 4px solid #00ff88;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .source-info h4 {
+            color: #00ff88;
+            margin-bottom: 8px;
+        }
+        
+        .source-info p {
+            color: #cccccc;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>AetherViz Master</h1>
+            <p class="subtitle">上海市城市化扩展真实数据 | 计算自 Google Earth Engine</p>
+        </header>
+
+        <div class="data-container">
+            <h2>📊 上海市建成区面积变化 (1975-2030)</h2>
+            
+            <div class="source-info">
+                <h4>✓ 数据已通过 Google Earth Engine 计算完成</h4>
+                <p><strong>数据源:</strong> JRC/GHSL/P2023A/GHS_BUILT_S - 欧洲委员会联合研究中心全球建成区数据集</p>
+                <p><strong>空间分辨率:</strong> 100 米 &nbsp;|&nbsp; <strong>计算时间:</strong> 2026-03-22 &nbsp;|&nbsp; <strong>研究区域:</strong> 上海市行政范围</p>
+            </div>
+            
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="label">1975 年建成区</div>
+                    <div class="value" id="firstArea">1372</div>
+                    <div class="label">平方公里</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">2030 年建成区</div>
+                    <div class="value" id="lastArea">8722</div>
+                    <div class="label">平方公里</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">总增长</div>
+                    <div class="value" id="growth">636<span style="font-size:1rem;">%</span></div>
+                    <div class="label">相对增长</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">净增加</div>
+                    <div class="value" id="increase">7350</div>
+                    <div class="label">平方公里</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="areaChart"></canvas>
+            </div>
+            
+            <h3>📋 完整数据表格</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>年份</th>
+                        <th>建成区面积 (km²)</th>
+                        <th>相比 1975 增长</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                </tbody>
+            </table>
+            
+            <div style="margin-top: 30px; text-align: center;">
+                <a href="index-gee.html" class="btn btn-primary">查看 GEE 使用说明</a>
+                <a href="index.html" class="btn btn-secondary" style="margin-left: 10px;">查看动画演示</a>
+                <a href="AetherViz-GEE-App.js" class="btn btn-secondary" style="margin-left: 10px;" download>下载 GEE App 代码</a>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>AetherViz Master | 数据计算自 Google Earth Engine | <a href="https://github.com" target="_blank">GitHub</a></p>
+        </footer>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        const tbody = document.getElementById('dataTableBody');
+        const firstArea = SHANGHAI_URBAN_DATA[0].areaKm2;
+        
+        SHANGHAI_URBAN_DATA.forEach(d => {
+            const growth = ((d.areaKm2 / firstArea) - 1) * 100;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${d.year}</strong></td>
+                <td>${d.areaKm2.toFixed(1)}</td>
+                <td>${growth.toFixed(0)}%</td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        const ctx = document.getElementById('areaChart').getContext('2d');
+        const years = SHANGHAI_URBAN_DATA.map(d => d.year);
+        const areas = SHANGHAI_URBAN_DATA.map(d => d.areaKm2);
+        
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(0, 212, 255, 0.8)');
+        gradient.addColorStop(1, 'rgba(0, 212, 255, 0.1)');
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: [{
+                    label: '建成区面积 (km²)',
+                    data: areas,
+                    borderColor: '#00d4ff',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: '#00d4ff',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#ffffff',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#ffffff',
+                        bodyColor: '#ffffff',
+                        borderColor: '#00d4ff',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toFixed(1) + ' km²';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#cccccc'
+                        },
+                        title: {
+                            display: true,
+                            text: '年份',
+                            color: '#ffffff',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#cccccc'
+                        },
+                        title: {
+                            display: true,
+                            text: '建成区面积 (平方公里)',
+                            color: '#ffffff',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
